@@ -72,7 +72,8 @@ Nenhum número foi inventado ou estimado: os agregados são somas diretas dos 17
 5. Testei no navegador por um servidor local (`python -m http.server`). O console não mostrou erros e o mapa, os gráficos e os KPIs apareceram.
 6. **Comparação com o original:** abri o painel original e a versão pública no mesmo navegador e extraí os dados de todos os gráficos, do mapa de calor e dos KPIs para os 4 indicadores (mortes, eventos, afetados e danos) e para o filtro "só Natural". Os resultados foram **idênticos** (mesma assinatura numérica nos dois).
 7. Inicializei um repositório git em `versao_web_github/` e enviei para `https://github.com/lucascunha1979/painel-EM-DAT` (branch `main`). A conexão deste PC derrubava uploads grandes (erro "Connection was reset"). Por isso o envio foi feito em vários commits pequenos, um arquivo por vez, e o mapa foi dividido em 4 partes (passo 3).
-8. Ativação do GitHub Pages: em Settings → Pages → Source "Deploy from a branch" → branch `main`, pasta `/ (root)` → Save. Essa etapa precisa ser feita com login na conta do GitHub.
+8. Ativação do GitHub Pages: em Settings → Pages → Source "Deploy from a branch" → branch `main`, pasta `/ (root)` → Save. Essa etapa precisa ser feita com login na conta do GitHub e foi feita pela autora em 18/12/2026.
+9. Conferi o endereço público: https://lucascunha1979.github.io/painel-EM-DAT/ abriu com o mapa (242 países), os gráficos e os mesmos totais do painel original (17.083 eventos e 1.925.161 mortes).
 
 ## 5. Como atualizar no futuro
 

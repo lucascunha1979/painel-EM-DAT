@@ -95,8 +95,32 @@ def build_data(meta, recs):
           "// Apenas números agregados do EM-DAT (CRED/UCLouvain); nenhum registro individual.\n"
           "window.EMDAT_AGG = " + json.dumps(agg, ensure_ascii=False, separators=(",", ":")) + ";\n")
     (WEB / "data" / "emdat_agregado.js").write_text(js, encoding="utf-8")
-    shutil.copyfile(SRC_GEO, WEB / "data" / "world_countries.js")
+    split_geo()
     return len(cubo_pais), len(cubo_mes)
+
+
+GEO_PARTS = 4
+
+
+def split_geo():
+    """Copia as fronteiras dividindo-as em GEO_PARTS arquivos menores (mesmo conteúdo,
+    sem alterar coordenadas). Motivo: a conexão usada derrubava uploads grandes ao
+    GitHub; arquivos menores sobem um por vez."""
+    s = SRC_GEO.read_text(encoding="utf-8")
+    geo = json.loads(s[s.index("{"): s.rstrip().rstrip(";").rindex("}") + 1])
+    feats = geo["features"]
+    old = WEB / "data" / "world_countries.js"
+    if old.exists():
+        old.unlink()
+    size = -(-len(feats) // GEO_PARTS)
+    for i in range(GEO_PARTS):
+        part = feats[i * size:(i + 1) * size]
+        head = ("// Geometria de países (Natural Earth 1:50m, domínio público), parte %d de %d.\n"
+                "// Cópia sem alterações de ../../data/world_countries.js, dividida em partes.\n" % (i + 1, GEO_PARTS))
+        body = ("window.WORLD_GEOJSON = window.WORLD_GEOJSON || {\"type\":\"FeatureCollection\",\"features\":[]};\n"
+                "window.WORLD_GEOJSON.features.push(..." + json.dumps(part, ensure_ascii=False, separators=(",", ":")) + ");\n")
+        (WEB / "data" / f"world_countries_{i + 1}.js").write_text(head + body, encoding="utf-8")
+    assert sum(1 for _ in feats) == len(feats)
 
 
 def rep(text, old, new, count=1):
@@ -121,6 +145,8 @@ def build_html():
     h = cut(h, '<div class="modal-backdrop" id="modalBackdrop">', '<div class="tooltip" id="tooltip"></div>')
     h = rep(h, '<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>\n', '')
     h = rep(h, '<script src="data/emdat_dashboard_data.js"></script>', '<script src="data/emdat_agregado.js"></script>')
+    h = rep(h, '<script src="data/world_countries.js"></script>',
+            "\n".join(f'<script src="data/world_countries_{i + 1}.js"></script>' for i in range(GEO_PARTS)))
     h = rep(h, '<span class="sub">Por mês de início</span>',
             '<span class="sub">Por mês de início · não usa o filtro de país</span>')
     h = rep(h, ' · clique num país para focar a tabela</span>', '</span>')

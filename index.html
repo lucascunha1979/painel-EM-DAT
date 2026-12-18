@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Observatório EM-DAT</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* ===================================================================
+   OBSERVATÓRIO EM-DAT — tokens, tema claro/escuro, layout
+   =================================================================== */
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface:#ffffff; --surface-2:#eef1f5; --surface-3:#e4e8ee;
+  --border:#dde1e8; --border-strong:#c7ccd6;
+  --text:#14181f; --text-2:#4b5363; --text-muted:#828a99;
+  --accent:#2a78d6; --accent-ink:#ffffff; --accent-soft:#e8f0fb; --accent-strong:#184f95;
+  --tech:#eb6834; --tech-soft:#fdeee5;
+  --good:#0ca30c; --warn:#fab219; --crit:#d03b3b;
+  --chart-surface:#fcfcfb; --chart-grid:#e1e0d9; --chart-baseline:#c3c2b7;
+  --chart-text:#52514e; --chart-text-muted:#898781;
+  --shadow-1: 0 1px 2px rgba(20,24,31,.06), 0 1px 1px rgba(20,24,31,.04);
+  --shadow-2: 0 8px 24px rgba(20,24,31,.10), 0 2px 6px rgba(20,24,31,.06);
+  --radius: 10px;
+  --seq-100:#cde2fb; --seq-150:#b7d3f6; --seq-200:#9ec5f4; --seq-250:#86b6ef;
+  --seq-300:#6da7ec; --seq-350:#5598e7; --seq-400:#3987e5; --seq-450:#2a78d6;
+  --seq-500:#256abf; --seq-550:#1c5cab; --seq-600:#184f95; --seq-650:#104281; --seq-700:#0d366b;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#0d0d0d; --surface:#17181b; --surface-2:#202227; --surface-3:#2a2c32;
+    --border:rgba(255,255,255,.12); --border-strong:rgba(255,255,255,.22);
+    --text:#ffffff; --text-2:#c3c2b7; --text-muted:#898781;
+    --accent:#3987e5; --accent-ink:#06121f; --accent-soft:rgba(57,135,229,.16); --accent-strong:#86b6ef;
+    --tech:#d95926; --tech-soft:rgba(217,89,38,.16);
+    --good:#0ca30c; --warn:#fab219; --crit:#e66767;
+    --chart-surface:#1a1a19; --chart-grid:#2c2c2a; --chart-baseline:#383835;
+    --chart-text:#c3c2b7; --chart-text-muted:#898781;
+    --shadow-1: 0 1px 2px rgba(0,0,0,.4); --shadow-2: 0 8px 28px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0d0d0d; --surface:#17181b; --surface-2:#202227; --surface-3:#2a2c32;
+  --border:rgba(255,255,255,.12); --border-strong:rgba(255,255,255,.22);
+  --text:#ffffff; --text-2:#c3c2b7; --text-muted:#898781;
+  --accent:#3987e5; --accent-ink:#06121f; --accent-soft:rgba(57,135,229,.16); --accent-strong:#86b6ef;
+  --tech:#d95926; --tech-soft:rgba(217,89,38,.16);
+  --good:#0ca30c; --warn:#fab219; --crit:#e66767;
+  --chart-surface:#1a1a19; --chart-grid:#2c2c2a; --chart-baseline:#383835;
+  --chart-text:#c3c2b7; --chart-text-muted:#898781;
+  --shadow-1: 0 1px 2px rgba(0,0,0,.4); --shadow-2: 0 8px 28px rgba(0,0,0,.5);
+}
+
+*{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size:15px; line-height:1.5; padding-inline:16px;
+}
+.mono, .tabular, #tbl td.num, #tbl th.num, .kpi-value, .legend-val{ font-variant-numeric: tabular-nums; }
+.mono{ font-family:"IBM Plex Mono", ui-monospace, Consolas, monospace; }
+h1,h2,h3,h4{ font-family:inherit; text-wrap:balance; margin:0; }
+a{ color:var(--accent); }
+button{ font-family:inherit; }
+::selection{ background:var(--accent-soft); }
+
+.wrap{ max-width:1360px; margin:0 auto; padding-block:16px 48px; }
+
+/* ---------- top bar ---------- */
+.topbar{
+  display:flex; align-items:flex-start; justify-content:space-between; gap:20px;
+  padding:20px 24px; border-radius:var(--radius);
+  background:linear-gradient(155deg, var(--accent-strong), var(--accent) 65%);
+  color:#fff; margin-bottom:16px; flex-wrap:wrap;
+}
+.topbar > *{ min-width:0; max-width:100%; }
+.topbar-side{ display:flex; flex-direction:column; gap:10px; align-items:flex-end; flex:1 1 320px; max-width:100%; }
+.topbar .brand-eyebrow{ font-size:12px; letter-spacing:.08em; text-transform:uppercase; opacity:.78; font-weight:500; }
+.topbar h1{ font-size:clamp(22px,3vw,30px); font-weight:600; margin-top:2px; }
+.topbar p{ margin:6px 0 0; font-size:13.5px; max-width:640px; color:rgba(255,255,255,.88); }
+.topbar-meta{ display:flex; gap:10px; flex-wrap:wrap; align-items:flex-start; justify-content:flex-end; width:100%; }
+.meta-chip{
+  background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22); border-radius:999px;
+  padding:7px 13px; font-size:12.5px; white-space:nowrap; color:#fff;
+}
+.meta-chip b{ font-weight:600; }
+.topbar-actions{ display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; width:100%; }
+.btn{
+  display:inline-flex; align-items:center; gap:6px; border-radius:8px; border:1px solid var(--border);
+  background:var(--surface); color:var(--text); font-size:13px; font-weight:500; padding:8px 13px;
+  cursor:pointer; transition:background .12s, border-color .12s, transform .05s;
+}
+.btn:hover{ background:var(--surface-2); }
+.btn:active{ transform:translateY(1px); }
+.btn-ghost-light{ background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.3); color:#fff; }
+.btn-ghost-light:hover{ background:rgba(255,255,255,.24); }
+.btn-primary{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+.btn-primary:hover{ background:var(--accent-strong); border-color:var(--accent-strong); }
+.btn:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focus-visible{
+  outline:2px solid var(--accent); outline-offset:1px;
+}
+.btn svg{ width:14px; height:14px; flex:none; }
+
+/* ---------- filter bar ---------- */
+.filterbar{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:14px 16px; margin-bottom:16px; box-shadow:var(--shadow-1);
+}
+.filterbar-row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.filterbar-row + .filterbar-row{ margin-top:10px; }
+.filter-label{ font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); font-weight:600; margin-right:2px; }
+.year-range{ display:flex; align-items:center; gap:10px; flex:1 1 280px; min-width:240px; }
+.year-slider{ position:relative; flex:1; height:30px; }
+.year-slider input[type=range]{
+  position:absolute; width:100%; top:10px; height:4px; margin:0; background:transparent;
+  -webkit-appearance:none; appearance:none; pointer-events:none;
+}
+.year-slider input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; pointer-events:auto; width:16px; height:16px; border-radius:50%;
+  background:var(--accent); border:2px solid var(--surface); box-shadow:var(--shadow-1); cursor:pointer; margin-top:-6px;
+}
+.year-slider input[type=range]::-moz-range-thumb{
+  pointer-events:auto; width:16px; height:16px; border-radius:50%; background:var(--accent);
+  border:2px solid var(--surface); box-shadow:var(--shadow-1); cursor:pointer;
+}
+.year-slider .track{ position:absolute; top:13px; left:0; right:0; height:4px; background:var(--surface-3); border-radius:4px; }
+.year-slider .track-fill{ position:absolute; top:13px; height:4px; background:var(--accent); border-radius:4px; }
+.year-readout{ font-size:13px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
+
+select.sel, .ddbtn{
+  border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:8px;
+  padding:7px 11px; font-size:13px; cursor:pointer;
+}
+.ddbtn{ display:inline-flex; align-items:center; gap:6px; position:relative; }
+.ddbtn .count-badge{ background:var(--accent-soft); color:var(--accent-strong); border-radius:999px; font-size:11px; padding:1px 7px; font-weight:600; }
+.ddbtn:hover{ background:var(--surface-2); }
+.ddbtn svg{ width:11px; height:11px; opacity:.6; }
+
+.dd-panel{
+  position:absolute; top:calc(100% + 6px); left:0; z-index:40; min-width:260px; max-width:min(320px, calc(100vw - 32px));
+  background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow-2);
+  padding:10px; display:none;
+}
+.dd-panel.open{ display:block; }
+.dd-search{ width:100%; border:1px solid var(--border); border-radius:6px; padding:6px 9px; font-size:12.5px; margin-bottom:8px; background:var(--bg); color:var(--text); }
+.dd-actions{ display:flex; justify-content:space-between; margin-bottom:6px; }
+.dd-actions button{ background:none; border:none; color:var(--accent); font-size:11.5px; cursor:pointer; padding:2px 4px; font-weight:600;}
+.dd-list{ max-height:230px; overflow-y:auto; display:flex; flex-direction:column; gap:1px; }
+.dd-item{ display:flex; align-items:center; gap:8px; padding:5px 6px; border-radius:5px; font-size:12.8px; cursor:pointer; }
+.dd-item:hover{ background:var(--surface-2); }
+.dd-item input{ accent-color:var(--accent); }
+.dd-item .n{ margin-left:auto; color:var(--text-muted); font-size:11px; font-variant-numeric:tabular-nums; }
+.dd-empty{ font-size:12px; color:var(--text-muted); padding:8px 4px; }
+
+.toggle-chip{
+  display:inline-flex; align-items:center; gap:6px; border:1px solid var(--border); border-radius:999px;
+  padding:6px 12px; font-size:12.5px; cursor:pointer; background:var(--surface); color:var(--text-2);
+  user-select:none;
+}
+.toggle-chip input{ accent-color:var(--accent); margin:0; }
+.toggle-chip.active{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent-strong); font-weight:600; }
+
+.search-box{ position:relative; flex:1 1 220px; min-width:180px; }
+.search-box input{
+  width:100%; border:1px solid var(--border); background:var(--bg); color:var(--text); border-radius:8px;
+  padding:8px 11px 8px 30px; font-size:13px;
+}
+.search-box svg{ position:absolute; left:9px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:var(--text-muted); }
+
+.reset-link{ margin-left:auto; font-size:12.5px; color:var(--text-muted); background:none; border:none; cursor:pointer; display:flex; align-items:center; gap:5px;}
+.reset-link:hover{ color:var(--crit); }
+
+.result-strip{ display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-muted); margin-top:4px; flex-wrap:wrap;}
+.result-strip b{ color:var(--text); font-weight:600; }
+.chip-rm{ display:inline-flex; align-items:center; gap:5px; background:var(--surface-2); border-radius:999px; padding:3px 9px 3px 10px; font-size:12px; }
+.chip-rm button{ border:none; background:none; cursor:pointer; color:var(--text-muted); font-size:13px; line-height:1; padding:0; }
+
+/* ---------- grid / sections ---------- */
+.section-title{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:10px; flex-wrap:wrap;}
+.section-title h2{ font-size:15.5px; font-weight:600; }
+.section-title .sub{ font-size:12px; color:var(--text-muted); }
+.panel{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:16px 18px; box-shadow:var(--shadow-1);
+}
+.grid{ display:grid; gap:16px; margin-bottom:16px; }
+.kpi-row{ grid-template-columns:repeat(auto-fit,minmax(168px,1fr)); }
+.row-2-3{ grid-template-columns: 1.55fr 1fr; align-items:start;}
+.row-2{ grid-template-columns: 1fr 1fr; }
+.row-1-1-1{ grid-template-columns: 1fr 1fr 1fr; }
+@media (max-width: 980px){ .row-2-3, .row-2, .row-1-1-1{ grid-template-columns: 1fr; } }
+
+.kpi{ padding:15px 17px; }
+.kpi-label{ font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); font-weight:600;}
+.kpi-value{ font-size:25px; font-weight:700; margin-top:5px; letter-spacing:-.01em; }
+.kpi-sub{ font-size:12px; color:var(--text-2); margin-top:3px; }
+.kpi-sub.flag{ color:var(--accent-strong); font-weight:600; }
+
+canvas{ max-width:100%; }
+.chart-box{ position:relative; }
+.chart-box.h-260{ height:260px; } .chart-box.h-220{ height:220px; } .chart-box.h-300{ height:300px; }
+
+/* map */
+#mapCard{ position:relative; }
+#mapSvgWrap{ width:100%; aspect-ratio: 16/9.3; max-height:460px; position:relative; border-radius:8px; overflow:hidden; background:var(--chart-surface); border:1px solid var(--border);}
+#mapSvg{ width:100%; height:100%; display:block; cursor:grab; }
+#mapSvg:active{ cursor:grabbing; }
+#mapSvg path.country{ stroke:var(--chart-surface); stroke-width:.5; transition:fill .15s; }
+#mapSvg path.country:hover{ stroke:var(--text); stroke-width:1.1; }
+#mapSvg path.country.focused{ stroke:var(--crit); stroke-width:1.6; }
+.map-controls{ position:absolute; right:10px; top:10px; display:flex; flex-direction:column; gap:6px; z-index:5;}
+.map-btn{ width:28px; height:28px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--text); cursor:pointer; font-size:15px; display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow-1);}
+.map-btn:hover{ background:var(--surface-2); }
+.map-legend{ display:flex; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap; font-size:11.5px; color:var(--text-2); }
+.map-legend .ramp{ display:flex; height:10px; border-radius:3px; overflow:hidden; width:160px; }
+.map-legend .ramp span{ flex:1; }
+.map-legend .nodata-sw{ width:12px; height:10px; border-radius:2px; background:var(--surface-3); border:1px solid var(--border); display:inline-block;}
+.tooltip{
+  position:fixed; pointer-events:none; background:var(--text); color:var(--bg); font-size:12px; padding:8px 10px;
+  border-radius:7px; z-index:200; max-width:240px; box-shadow:var(--shadow-2); line-height:1.4; display:none;
+}
+:root:not([data-theme="light"]) .tooltip, :root[data-theme="dark"] .tooltip { background:#fff; color:#0b0b0b; }
+.tooltip .tt-title{ font-weight:700; margin-bottom:3px; }
+.tooltip .tt-row{ display:flex; justify-content:space-between; gap:10px; }
+.tooltip .tt-row span:last-child{ font-weight:600; font-variant-numeric:tabular-nums; }
+
+/* metric selector pills */
+.metric-pills{ display:flex; gap:6px; flex-wrap:wrap; }
+.metric-pill{ border:1px solid var(--border); background:var(--surface); border-radius:999px; padding:6px 12px; font-size:12.5px; cursor:pointer; color:var(--text-2); font-weight:500;}
+.metric-pill.active{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:600; }
+
+/* legend rows for simple charts */
+.legend-row{ display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--text-2); margin-top:4px;}
+.legend-row .sw{ display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:5px; vertical-align:-1px;}
+
+/* heatmap */
+.heatwrap{ overflow-x:auto; }
+.heattable{ border-collapse:separate; border-spacing:3px; font-size:11.8px; }
+.heattable th{ font-weight:600; color:var(--text-2); text-align:center; padding:4px 6px; white-space:nowrap;}
+.heattable th.rowhead{ text-align:right; font-weight:500; color:var(--text-2); white-space:nowrap; padding-right:10px;}
+.heatcell{ width:46px; height:34px; border-radius:5px; text-align:center; vertical-align:middle; cursor:default; font-variant-numeric:tabular-nums; font-size:11px; }
+.heatcell.empty{ background:var(--surface-2); color:var(--text-muted); }
+
+/* table */
+.table-toolbar{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;}
+.table-scroll{ overflow-x:auto; border:1px solid var(--border); border-radius:8px; }
+#tbl{ width:100%; border-collapse:collapse; font-size:12.8px; min-width:880px; }
+#tbl thead th{
+  text-align:left; padding:9px 12px; background:var(--surface-2); color:var(--text-2); font-weight:600;
+  font-size:11.5px; text-transform:uppercase; letter-spacing:.03em; white-space:nowrap; cursor:pointer; position:sticky; top:0;
+  border-bottom:1px solid var(--border);
+}
+#tbl thead th:hover{ color:var(--text); }
+#tbl thead th .arrow{ opacity:.5; margin-left:3px; }
+#tbl tbody td{ padding:8px 12px; border-bottom:1px solid var(--border); white-space:nowrap; color:var(--text-2);}
+#tbl tbody td.num{ text-align:right; }
+#tbl tbody tr{ cursor:pointer; }
+#tbl tbody tr:hover{ background:var(--surface-2); }
+#tbl tbody td:first-child{ color:var(--text); font-weight:500; }
+.badge{ display:inline-block; font-size:10.5px; padding:1px 7px; border-radius:999px; font-weight:600;}
+.badge.natural{ background:var(--accent-soft); color:var(--accent-strong); }
+.badge.tech{ background:var(--tech-soft); color:var(--tech); }
+.pager{ display:flex; align-items:center; gap:10px; margin-top:10px; font-size:12.5px; color:var(--text-2); }
+.pager button{ border:1px solid var(--border); background:var(--surface); border-radius:6px; padding:5px 10px; cursor:pointer; }
+.pager button:disabled{ opacity:.4; cursor:default; }
+
+/* modal */
+.modal-backdrop{ position:fixed; inset:0; background:rgba(10,12,16,.5); z-index:100; display:none; align-items:center; justify-content:center; padding:20px;}
+.modal-backdrop.open{ display:flex; }
+.modal{ background:var(--surface); border-radius:12px; max-width:720px; width:100%; max-height:85vh; overflow-y:auto; box-shadow:var(--shadow-2); padding:0; }
+.modal-head{ display:flex; justify-content:space-between; align-items:flex-start; padding:18px 20px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--surface); gap:12px;}
+.modal-head h3{ font-size:16px; font-weight:600; }
+.modal-head .mono{ font-size:11.5px; color:var(--text-muted); margin-top:3px; }
+.modal-close{ border:none; background:var(--surface-2); width:28px; height:28px; border-radius:7px; cursor:pointer; font-size:15px; color:var(--text-2); flex:none;}
+.modal-body{ padding:16px 20px 22px; }
+.field-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px 18px; }
+@media (max-width:560px){ .field-grid{ grid-template-columns:1fr; } }
+.field-grid .fg-full{ grid-column:1/-1; }
+.fitem .fl{ font-size:10.8px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); font-weight:600; }
+.fitem .fv{ font-size:13.3px; margin-top:2px; color:var(--text); }
+.fgroup-title{ font-size:11.5px; font-weight:700; color:var(--accent-strong); text-transform:uppercase; letter-spacing:.05em; margin:18px 0 8px; grid-column:1/-1; border-top:1px solid var(--border); padding-top:14px;}
+.fgroup-title:first-child{ border-top:none; padding-top:0; margin-top:4px; }
+
+/* methodology */
+.meth{ font-size:13.3px; color:var(--text-2); }
+.meth h3{ font-size:14px; font-weight:600; color:var(--text); margin:18px 0 6px; }
+.meth h3:first-child{ margin-top:0; }
+.meth p{ margin:0 0 8px; }
+.meth ul{ margin:6px 0 10px; padding-left:20px; }
+.meth li{ margin-bottom:4px; }
+.cite-box{ background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:12px 14px; font-size:12.8px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;}
+.cite-box code{ font-family:"IBM Plex Mono",monospace; font-size:12px; }
+.limit-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin:10px 0 16px; }
+.limit-card{ background:var(--surface-2); border-radius:8px; padding:11px 13px; font-size:12.5px; }
+.limit-card b{ display:block; font-size:12px; margin-bottom:3px; color:var(--text); }
+
+footer.page-footer{ text-align:center; font-size:11.8px; color:var(--text-muted); padding:24px 0 6px; }
+footer.page-footer a{ color:var(--text-muted); text-decoration:underline; }
+
+@media print{ .filterbar, .topbar-actions, .map-controls{ display:none; } }
+</style>
+</head>
+<body>
+
+<div class="wrap" id="app">
+
+  <header class="topbar">
+    <div>
+      <div class="brand-eyebrow">Observatório de desastres · EM-DAT / CRED, UCLouvain</div>
+      <h1>Observatório EM-DAT</h1>
+      <p>Mapa, rankings e séries temporais de todos os desastres naturais e tecnológicos registrados globalmente entre 2000 e 2026 — traduzido para o português a partir da base pública do EM-DAT.</p>
+    </div>
+    <div class="topbar-side">
+      <div class="topbar-actions">
+        <button class="btn btn-ghost-light" id="btnMeth">Metodologia e fontes</button>
+        <button class="btn btn-ghost-light" id="btnHelp">Como usar</button>
+      </div>
+      <div class="topbar-meta" id="topbarMeta"></div>
+    </div>
+  </header>
+
+  <!-- ===================== FILTER BAR ===================== -->
+  <div class="filterbar" id="filterbar">
+    <div class="filterbar-row">
+      <span class="filter-label">Período</span>
+      <div class="year-range">
+        <div class="year-slider" id="yearSlider">
+          <div class="track"></div><div class="track-fill" id="yearFill"></div>
+          <input type="range" id="yearMin" min="2000" max="2026" step="1" value="2000">
+          <input type="range" id="yearMax" min="2000" max="2026" step="1" value="2026">
+        </div>
+        <span class="year-readout" id="yearReadout">2000–2026</span>
+      </div>
+
+      <span class="filter-label" style="margin-left:6px;">Grupo</span>
+      <label class="toggle-chip active" id="chipNatural"><input type="checkbox" checked> Natural</label>
+      <label class="toggle-chip active" id="chipTech"><input type="checkbox" checked> Tecnológico</label>
+
+      <div class="ddbtn-wrap" style="position:relative;">
+        <button class="ddbtn" id="ddRegiao">Região <span class="count-badge" id="cntRegiao">5/5</span><svg viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.4"/></svg></button>
+        <div class="dd-panel" id="panelRegiao"></div>
+      </div>
+
+      <div class="ddbtn-wrap" style="position:relative;">
+        <select class="sel" id="selMetric">
+          <option value="deaths">Indicador: Mortes totais</option>
+          <option value="events">Indicador: Nº de eventos</option>
+          <option value="total_affected">Indicador: Pessoas afetadas</option>
+          <option value="damage_adj_usd">Indicador: Danos econômicos (US$, ajustado)</option>
+        </select>
+      </div>
+
+      <button class="reset-link" id="btnReset">↺ Limpar filtros</button>
+    </div>
+
+    <div class="filterbar-row">
+      <div class="ddbtn-wrap" style="position:relative;">
+        <button class="ddbtn" id="ddSubgrupo">Subgrupo <span class="count-badge" id="cntSubgrupo">9/9</span><svg viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.4"/></svg></button>
+        <div class="dd-panel" id="panelSubgrupo"></div>
+      </div>
+      <div class="ddbtn-wrap" style="position:relative;">
+        <button class="ddbtn" id="ddTipo">Tipo de desastre <span class="count-badge" id="cntTipo">31/31</span><svg viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.4"/></svg></button>
+        <div class="dd-panel" id="panelTipo"></div>
+      </div>
+      <div class="ddbtn-wrap" style="position:relative;">
+        <button class="ddbtn" id="ddSubregiao">Sub-região <span class="count-badge" id="cntSubregiao">17/17</span><svg viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.4"/></svg></button>
+        <div class="dd-panel" id="panelSubregiao"></div>
+      </div>
+      <div class="ddbtn-wrap" style="position:relative;">
+        <button class="ddbtn" id="ddPais">País / território <span class="count-badge" id="cntPais">223/223</span><svg viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.4"/></svg></button>
+        <div class="dd-panel" id="panelPais"></div>
+      </div>
+    </div>
+
+    <div class="result-strip" id="resultStrip"></div>
+  </div>
+
+  <!-- ===================== KPIs ===================== -->
+  <div class="grid kpi-row" id="kpiRow"></div>
+
+  <!-- ===================== MAPA + RANKING ===================== -->
+  <div class="grid row-2-3">
+    <section class="panel" id="mapCard">
+      <div class="section-title">
+        <h2>Mapa global por país</h2>
+        <span class="sub" id="mapSubtitle"></span>
+      </div>
+      <div id="mapSvgWrap">
+        <svg id="mapSvg" viewBox="0 0 960 500"><g id="mapG"></g></svg>
+        <div class="map-controls">
+          <button class="map-btn" id="mapZoomIn" title="Aproximar">+</button>
+          <button class="map-btn" id="mapZoomOut" title="Afastar">–</button>
+          <button class="map-btn" id="mapReset" title="Centralizar">⤾</button>
+        </div>
+      </div>
+      <div class="map-legend">
+        <span>Menos</span>
+        <span class="ramp" id="mapRamp"></span>
+        <span>Mais</span>
+        <span style="margin-left:10px;"><span class="nodata-sw"></span> sem registros no período</span>
+        <span style="margin-left:auto; color:var(--text-muted);">Arraste para mover · role para zoom</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-title">
+        <h2>Ranking de países</h2>
+        <span class="sub">Top 15</span>
+      </div>
+      <div class="chart-box h-300"><canvas id="chartRanking"></canvas></div>
+    </section>
+  </div>
+
+  <!-- ===================== SÉRIE TEMPORAL + SAZONALIDADE ===================== -->
+  <div class="grid row-2">
+    <section class="panel">
+      <div class="section-title"><h2>Evolução anual</h2><span class="sub" id="tsSubtitle"></span></div>
+      <div class="chart-box h-260"><canvas id="chartSeries"></canvas></div>
+      <div class="legend-row">
+        <span><span class="sw" style="background:var(--accent)"></span>Natural</span>
+        <span><span class="sw" style="background:var(--tech)"></span>Tecnológico</span>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="section-title"><h2>Sazonalidade (todos os anos)</h2><span class="sub">Por mês de início · não usa o filtro de país</span></div>
+      <div class="chart-box h-260"><canvas id="chartSeason"></canvas></div>
+    </section>
+  </div>
+
+  <!-- ===================== COMPOSIÇÃO ===================== -->
+  <div class="grid row-1-1-1">
+    <section class="panel">
+      <div class="section-title"><h2>Grupo</h2></div>
+      <div class="chart-box h-220"><canvas id="chartGroup"></canvas></div>
+    </section>
+    <section class="panel">
+      <div class="section-title"><h2>Top 10 tipos de desastre</h2></div>
+      <div class="chart-box h-220"><canvas id="chartTypes"></canvas></div>
+    </section>
+    <section class="panel">
+      <div class="section-title"><h2>Por região</h2></div>
+      <div class="chart-box h-220"><canvas id="chartRegion"></canvas></div>
+    </section>
+  </div>
+
+  <!-- ===================== HEATMAP ===================== -->
+  <section class="panel" style="margin-bottom:16px;">
+    <div class="section-title">
+      <h2>Região × Subgrupo</h2>
+      <span class="sub" id="heatSubtitle"></span>
+    </div>
+    <div class="heatwrap"><table class="heattable" id="heatTable"></table></div>
+  </section>
+
+  <!-- ===================== METODOLOGIA ===================== -->
+  <section class="panel" id="methSection">
+    <div class="section-title"><h2>Metodologia, fontes e limitações</h2></div>
+    <div class="meth" id="methBody"></div>
+  </section>
+
+  <footer class="page-footer">
+    Observatório EM-DAT — versão pública com números agregados a partir de dados do EM-DAT (CRED / UCLouvain). Não é um produto oficial do EM-DAT e não contém registros individuais da base.
+    Ver <a href="https://www.emdat.be" target="_blank" rel="noopener">emdat.be</a> · <a href="https://doc.emdat.be" target="_blank" rel="noopener">documentação técnica</a>.
+  </footer>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="data/emdat_agregado.js"></script>
+<script src="data/world_countries.js"></script>
+<script>
+(function(){
+'use strict';
+
+/* ======================================================================
+   0. DADOS — carregados via <script src> (window.EMDAT_AGG / WORLD_GEOJSON) — só agregados
+   ====================================================================== */
+const AGG = window.EMDAT_AGG;
+const META = AGG.meta;
+// Cada linha agregada vira um objeto com os mesmos nomes de campo usados pelo painel original;
+// r.n = nº de registros (eventos-país) somados naquela célula.
+function expandCube(cube){
+  const cols = cube.columns;
+  return cube.rows.map(row=>{
+    const o = {}; cols.forEach((c,i)=>{ o[c]=row[i]; });
+    const t = AGG.types[o.type];
+    const r = { start_year:o.year, type_pt:o.type, group_pt:t[0], subgroup_pt:t[1], n:o.n,
+      deaths:o.deaths, total_affected:o.total_affected, damage_adj_usd:o.damage_adj_usd };
+    if (o.iso!==undefined){ const c = AGG.countries[o.iso]; r.iso=o.iso; r.country_pt=c[0]; r.region_pt=c[1]; r.subregion_pt=c[2]; }
+    if (o.month!==undefined){ r.start_month=o.month; r.subregion_pt=o.subregion; r.region_pt=AGG.subregions[o.subregion]; }
+    return r;
+  });
+}
+const RECORDS = expandCube(AGG.cubo_pais);   // ano x país x tipo
+const SEASON = expandCube(AGG.cubo_mes);     // ano x mês x sub-região x tipo
+const GEO = window.WORLD_GEOJSON;
+const N_TOTAL = RECORDS.reduce((s,r)=>s+r.n,0);
+
+/* ======================================================================
+   1. RÓTULOS, ORDENS CANÔNICAS E FORMATADORES
+   ====================================================================== */
+const MONTHS_PT = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const REGION_ORDER = ['África','Américas','Ásia','Europa','Oceania'];
+const SUBGROUP_ORDER = ['Geofísico','Meteorológico','Hidrológico','Climatológico','Biológico','Extraterrestre','Transporte','Acidente industrial','Acidente diverso'];
+
+const METRICS = {
+  events:          { label:'Nº de eventos',               short:'Eventos' },
+  deaths:          { label:'Mortes totais',                short:'Mortes' },
+  total_affected:  { label:'Pessoas afetadas (total)',     short:'Afetados' },
+  damage_adj_usd:  { label:'Danos econômicos (US$, ajustado)', short:'Danos (US$)' },
+};
+
+function fmtInt(v){ if (v==null||isNaN(v)) return '—'; return Math.round(v).toLocaleString('pt-BR'); }
+function fmtCompact(v){
+  if (v==null||isNaN(v)) return '—';
+  const sign = v<0?'-':''; v = Math.abs(v);
+  if (v>=1e9) return sign+(v/1e9).toFixed(1).replace('.0','')+' bi';
+  if (v>=1e6) return sign+(v/1e6).toFixed(1).replace('.0','')+' mi';
+  if (v>=1e3) return sign+(v/1e3).toFixed(1).replace('.0','')+' mil';
+  return sign+Math.round(v).toLocaleString('pt-BR');
+}
+function fmtUSD(v){ if (v==null||isNaN(v)) return '—'; return 'US$ '+Math.round(v).toLocaleString('pt-BR'); }
+function fmtUSDCompact(v){ if (v==null||isNaN(v)) return '—'; return 'US$ '+fmtCompact(v); }
+function fmtPct(v){ if (v==null||isNaN(v)) return '—'; return v.toFixed(1).replace('.',',')+'%'; }
+function fmtDate(y,m,d){
+  if (!y) return '—';
+  if (m && d) return String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0')+'/'+y;
+  if (m) return MONTHS_PT[m-1]+'/'+y;
+  return String(y);
+}
+function metricValue(r, metric){
+  if (metric==='events') return r.n;
+  const v = r[metric];
+  return (v==null) ? 0 : v;
+}
+function metricFormatCompact(metric, v){
+  return metric==='damage_adj_usd' ? fmtUSDCompact(v) : fmtCompact(v);
+}
+function metricFormatFull(metric, v){
+  return metric==='damage_adj_usd' ? fmtUSD(v) : fmtInt(v);
+}
+function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function isDarkMode(){
+  const dt = document.documentElement.getAttribute('data-theme');
+  if (dt==='dark') return true;
+  if (dt==='light') return false;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+/* ======================================================================
+   2. LISTAS DE DOMÍNIO (derivadas da base completa)
+   ====================================================================== */
+function uniqSorted(arr){
+  return Array.from(new Set(arr.filter(v=>v!=null))).sort((a,b)=>a.localeCompare(b,'pt'));
+}
+const ALL_SUBGROUPS = SUBGROUP_ORDER.filter(s=>RECORDS.some(r=>r.subgroup_pt===s));
+const ALL_TYPES = uniqSorted(RECORDS.map(r=>r.type_pt));
+const ALL_REGIONS = REGION_ORDER.filter(s=>RECORDS.some(r=>r.region_pt===s));
+const ALL_SUBREGIONS = uniqSorted(RECORDS.map(r=>r.subregion_pt));
+
+function countBy(keyFn){
+  const m = new Map();
+  for (const r of RECORDS){ const k = keyFn(r); if (k==null) continue; m.set(k,(m.get(k)||0)+r.n); }
+  return m;
+}
+const CNT_SUBGROUP = countBy(r=>r.subgroup_pt);
+const CNT_TYPE = countBy(r=>r.type_pt);
+const CNT_REGION = countBy(r=>r.region_pt);
+const CNT_SUBREGION = countBy(r=>r.subregion_pt);
+const CNT_COUNTRY = countBy(r=>r.iso);
+
+const COUNTRY_LIST = (()=>{
+  const seen = new Map();
+  for (const r of RECORDS){ if (!seen.has(r.iso)) seen.set(r.iso, r.country_pt); }
+  return Array.from(seen.entries()).map(([iso,name])=>({iso,name,count:CNT_COUNTRY.get(iso)||0}))
+    .sort((a,b)=>a.name.localeCompare(b.name,'pt'));
+})();
+
+/* ======================================================================
+   3. ESTADO DOS FILTROS
+   ====================================================================== */
+const state = {
+  yearMin: META.year_min, yearMax: META.year_max,
+  groups: new Set(['Natural','Tecnológico']),
+  subgroups: new Set(ALL_SUBGROUPS),
+  types: new Set(ALL_TYPES),
+  regions: new Set(ALL_REGIONS),
+  subregions: new Set(ALL_SUBREGIONS),
+  countries: new Set(COUNTRY_LIST.map(c=>c.iso)),
+  metric:'deaths',
+};
+const DEFAULTS = JSON.parse(JSON.stringify({ yearMin:state.yearMin, yearMax:state.yearMax }));
+
+function passesFilters(r, ignoreCountry){
+    if (r.start_year < state.yearMin || r.start_year > state.yearMax) return false;
+    if (!state.groups.has(r.group_pt)) return false;
+    if (!state.subgroups.has(r.subgroup_pt)) return false;
+    if (!state.types.has(r.type_pt)) return false;
+    if (!state.regions.has(r.region_pt)) return false;
+    if (!state.subregions.has(r.subregion_pt)) return false;
+    if (!ignoreCountry && !state.countries.has(r.iso)) return false;
+    return true;
+}
+function getFiltered(){ return RECORDS.filter(r=>passesFilters(r,false)); }
+function getFilteredSeason(){ return SEASON.filter(r=>passesFilters(r,true)); }
+function sumMetric(rows, metric){
+  if (metric==='events') return rows.reduce((s,r)=>s+r.n,0);
+  let s=0; for (const r of rows){ const v=r[metric]; if (v!=null) s+=v; } return s;
+}
+function groupSum(rows, keyFn, metric){
+  const m = new Map();
+  for (const r of rows){
+    const k = keyFn(r); if (k==null) continue;
+    const v = metricValue(r, metric);
+    m.set(k, (m.get(k)||0)+v);
+  }
+  return m;
+}
+
+/* ======================================================================
+   4. ESCALA SEQUENCIAL (paleta validada — azul claro→escuro, inverte no escuro)
+   ====================================================================== */
+const SEQ_STOPS = ['#cde2fb','#b7d3f6','#9ec5f4','#86b6ef','#6da7ec','#5598e7','#3987e5','#2a78d6','#256abf','#1c5cab','#184f95','#104281','#0d366b'];
+function buildSeqScale(dark){
+  const stops = dark ? SEQ_STOPS.slice().reverse() : SEQ_STOPS;
+  return d3.scaleLinear().domain(d3.range(stops.length).map(i=>i/(stops.length-1))).range(stops).interpolate(d3.interpolateRgb);
+}
+let seqScaleLight = buildSeqScale(false), seqScaleDark = buildSeqScale(true);
+function seqColor(frac){
+  frac = Math.max(0, Math.min(1, frac||0));
+  return (isDarkMode()?seqScaleDark:seqScaleLight)(frac);
+}
+const ACCENT_NATURAL = ()=>cssVar('--accent');
+const ACCENT_TECH = ()=>cssVar('--tech');
+
+/* ======================================================================
+   5. COMPONENTE: dropdown multi-seleção com busca
+   ====================================================================== */
+function buildDropdown(opts){
+  const { btn, panel, badge, options, selected, searchable, onChange, allLabel } = opts;
+  function renderBadge(){ badge.textContent = selected.size+'/'+options.length; }
+  function renderList(filterText){
+    const list = panel.querySelector('.dd-list');
+    list.innerHTML = '';
+    const ft = (filterText||'').toLowerCase();
+    const filtered = options.filter(o=> !ft || o.label.toLowerCase().includes(ft));
+    if (!filtered.length){ list.innerHTML = '<div class="dd-empty">Nenhum resultado.</div>'; return; }
+    for (const o of filtered){
+      const row = document.createElement('label'); row.className='dd-item';
+      const cb = document.createElement('input'); cb.type='checkbox'; cb.checked = selected.has(o.value);
+      cb.addEventListener('change', ()=>{
+        if (cb.checked) selected.add(o.value); else selected.delete(o.value);
+        renderBadge(); onChange();
+      });
+      const span = document.createElement('span'); span.textContent = o.label;
+      const n = document.createElement('span'); n.className='n'; n.textContent = fmtCompact(o.count);
+      row.appendChild(cb); row.appendChild(span); row.appendChild(n);
+      list.appendChild(row);
+    }
+  }
+  panel.innerHTML = (searchable ? '<input class="dd-search" placeholder="Buscar…">' : '') +
+    '<div class="dd-actions"><button data-act="all">'+(allLabel||'Selecionar todos')+'</button><button data-act="none">Limpar</button></div>' +
+    '<div class="dd-list"></div>';
+  if (searchable){
+    const inp = panel.querySelector('.dd-search');
+    inp.addEventListener('input', ()=>renderList(inp.value));
+  }
+  panel.querySelector('[data-act="all"]').addEventListener('click', ()=>{
+    options.forEach(o=>selected.add(o.value)); renderBadge(); renderList(searchable?panel.querySelector('.dd-search').value:''); onChange();
+  });
+  panel.querySelector('[data-act="none"]').addEventListener('click', ()=>{
+    selected.clear(); renderBadge(); renderList(searchable?panel.querySelector('.dd-search').value:''); onChange();
+  });
+  btn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const isOpen = panel.classList.contains('open');
+    document.querySelectorAll('.dd-panel.open').forEach(p=>p.classList.remove('open'));
+    if (!isOpen){ panel.classList.add('open'); renderList(''); }
+  });
+  renderBadge();
+}
+document.addEventListener('click', (e)=>{
+  if (!e.target.closest('.ddbtn-wrap')) document.querySelectorAll('.dd-panel.open').forEach(p=>p.classList.remove('open'));
+});
+
+buildDropdown({ btn:document.getElementById('ddRegiao'), panel:document.getElementById('panelRegiao'), badge:document.getElementById('cntRegiao'),
+  options: ALL_REGIONS.map(v=>({value:v,label:v,count:CNT_REGION.get(v)||0})), selected: state.regions, searchable:false, onChange: onFilterChange });
+buildDropdown({ btn:document.getElementById('ddSubgrupo'), panel:document.getElementById('panelSubgrupo'), badge:document.getElementById('cntSubgrupo'),
+  options: ALL_SUBGROUPS.map(v=>({value:v,label:v,count:CNT_SUBGROUP.get(v)||0})), selected: state.subgroups, searchable:false, onChange: onFilterChange });
+buildDropdown({ btn:document.getElementById('ddTipo'), panel:document.getElementById('panelTipo'), badge:document.getElementById('cntTipo'),
+  options: ALL_TYPES.map(v=>({value:v,label:v,count:CNT_TYPE.get(v)||0})), selected: state.types, searchable:true, onChange: onFilterChange });
+buildDropdown({ btn:document.getElementById('ddSubregiao'), panel:document.getElementById('panelSubregiao'), badge:document.getElementById('cntSubregiao'),
+  options: ALL_SUBREGIONS.map(v=>({value:v,label:v,count:CNT_SUBREGION.get(v)||0})), selected: state.subregions, searchable:true, onChange: onFilterChange });
+buildDropdown({ btn:document.getElementById('ddPais'), panel:document.getElementById('panelPais'), badge:document.getElementById('cntPais'),
+  options: COUNTRY_LIST.map(c=>({value:c.iso,label:c.name,count:c.count})), selected: state.countries, searchable:true, onChange: onFilterChange });
+
+/* ---- chips simples (grupo / declaração / apelo) ---- */
+function wireChip(id, onToggle){
+  const el = document.getElementById(id);
+  const cb = el.querySelector('input');
+  el.addEventListener('click', (e)=>{
+    if (e.target.tagName!=='INPUT') cb.checked = !cb.checked;
+    el.classList.toggle('active', cb.checked);
+    onToggle(cb.checked);
+    onFilterChange();
+  });
+}
+wireChip('chipNatural', (on)=>{ if (on) state.groups.add('Natural'); else state.groups.delete('Natural'); });
+wireChip('chipTech', (on)=>{ if (on) state.groups.add('Tecnológico'); else state.groups.delete('Tecnológico'); });
+
+/* ---- indicador ---- */
+document.getElementById('selMetric').addEventListener('change', (e)=>{ state.metric = e.target.value; onFilterChange(); });
+
+/* ---- slider de ano (dois cabos) ---- */
+(function(){
+  const inMin = document.getElementById('yearMin'), inMax = document.getElementById('yearMax');
+  const fill = document.getElementById('yearFill'), readout = document.getElementById('yearReadout');
+  function sync(){
+    let a = +inMin.value, b = +inMax.value;
+    if (a>b){ [a,b] = [b,a]; }
+    state.yearMin = a; state.yearMax = b;
+    const span = META.year_max-META.year_min;
+    fill.style.left = ((a-META.year_min)/span*100)+'%';
+    fill.style.width = (((b-a)/span)*100)+'%';
+    readout.textContent = a+'–'+b;
+  }
+  inMin.addEventListener('input', ()=>{ if(+inMin.value > +inMax.value) inMin.value = inMax.value; sync(); onFilterChange(); });
+  inMax.addEventListener('input', ()=>{ if(+inMax.value < +inMin.value) inMax.value = inMin.value; sync(); onFilterChange(); });
+  sync();
+})();
+
+/* ---- reset ---- */
+document.getElementById('btnReset').addEventListener('click', ()=>{
+  state.yearMin = META.year_min; state.yearMax = META.year_max;
+  document.getElementById('yearMin').value = META.year_min; document.getElementById('yearMax').value = META.year_max;
+  document.getElementById('yearMin').dispatchEvent(new Event('input'));
+  state.groups = new Set(['Natural','Tecnológico']);
+  document.getElementById('chipNatural').classList.add('active'); document.getElementById('chipNatural').querySelector('input').checked=true;
+  document.getElementById('chipTech').classList.add('active'); document.getElementById('chipTech').querySelector('input').checked=true;
+  state.subgroups = new Set(ALL_SUBGROUPS); state.types = new Set(ALL_TYPES);
+  state.regions = new Set(ALL_REGIONS); state.subregions = new Set(ALL_SUBREGIONS);
+  state.countries = new Set(COUNTRY_LIST.map(c=>c.iso));
+  ['cntRegiao','cntSubgrupo','cntTipo','cntSubregiao','cntPais'].forEach(id=>{});
+  document.getElementById('cntRegiao').textContent = ALL_REGIONS.length+'/'+ALL_REGIONS.length;
+  document.getElementById('cntSubgrupo').textContent = ALL_SUBGROUPS.length+'/'+ALL_SUBGROUPS.length;
+  document.getElementById('cntTipo').textContent = ALL_TYPES.length+'/'+ALL_TYPES.length;
+  document.getElementById('cntSubregiao').textContent = ALL_SUBREGIONS.length+'/'+ALL_SUBREGIONS.length;
+  document.getElementById('cntPais').textContent = COUNTRY_LIST.length+'/'+COUNTRY_LIST.length;
+  onFilterChange();
+});
+
+function onFilterChange(){ renderAll(); }
+
+/* ======================================================================
+   6. TOPO — selo com estatísticas da base completa
+   ====================================================================== */
+(function renderTopbarMeta(){
+  const el = document.getElementById('topbarMeta');
+  el.innerHTML =
+    '<div class="meta-chip"><b>'+fmtInt(N_TOTAL)+'</b> eventos</div>'+
+    '<div class="meta-chip"><b>'+META.n_countries+'</b> países/territórios</div>'+
+    '<div class="meta-chip"><b>'+META.year_min+'–'+META.year_max+'</b></div>'+
+    '<div class="meta-chip">Fonte: EM-DAT v.'+META.version+'</div>';
+})();
+
+/* ======================================================================
+   7. KPIs
+   ====================================================================== */
+function renderKPIs(rows){
+  const el = document.getElementById('kpiRow');
+  const nEvents = sumMetric(rows,'events');
+  const deaths = sumMetric(rows,'deaths');
+  const affected = sumMetric(rows,'total_affected');
+  const damage = sumMetric(rows,'damage_adj_usd');
+  const nCountries = new Set(rows.map(r=>r.iso)).size;
+  const byYear = groupSum(rows, r=>r.start_year, state.metric);
+  let worstYear=null, worstVal=-1;
+  byYear.forEach((v,y)=>{ if (v>worstVal){ worstVal=v; worstYear=y; } });
+  const cards = [
+    { label:'Eventos no filtro', value: fmtInt(nEvents), sub: fmtPct(nEvents/N_TOTAL*100)+' da base completa' },
+    { label:'Mortes totais', value: fmtCompact(deaths), sub: fmtInt(deaths)+' registradas' },
+    { label:'Pessoas afetadas', value: fmtCompact(affected), sub: 'feridos + desabrigados + afetados' },
+    { label:'Danos econômicos', value: fmtUSDCompact(damage), sub: 'ajustado pela inflação (CPI/OCDE)' },
+    { label:'Países/territórios', value: fmtInt(nCountries), sub: 'de '+META.n_countries+' no total' },
+    { label:'Ano mais crítico', value: worstYear||'—', sub: worstYear ? (METRICS[state.metric].short+': '+metricFormatCompact(state.metric, worstVal)) : '—', flag:true },
+  ];
+  el.innerHTML = cards.map(c=>
+    '<div class="panel kpi"><div class="kpi-label">'+c.label+'</div><div class="kpi-value">'+c.value+'</div><div class="kpi-sub'+(c.flag?' flag':'')+'">'+c.sub+'</div></div>'
+  ).join('');
+}
+
+/* ======================================================================
+   8. RESULT STRIP (resumo + chips removíveis)
+   ====================================================================== */
+function renderResultStrip(rows){
+  const nEvents = sumMetric(rows,'events');
+  document.getElementById('resultStrip').innerHTML =
+    '<span><b>'+fmtInt(nEvents)+'</b> de '+fmtInt(N_TOTAL)+' eventos ('+fmtPct(nEvents/N_TOTAL*100)+')</span>'+
+    '<span style="color:var(--text-muted)">Versão pública: só números agregados, sem registros individuais.</span>';
+}
+
+/* ======================================================================
+   9. MAPA (D3 — coroplético, zoom/pan, tooltip)
+   ====================================================================== */
+const mapSvg = d3.select('#mapSvg');
+const mapG = d3.select('#mapG');
+const projection = d3.geoNaturalEarth1();
+const pathGen = d3.geoPath().projection(projection);
+projection.fitExtent([[8,8],[952,492]], GEO);
+const zoomBehavior = d3.zoom().scaleExtent([1,8]).on('zoom', (ev)=>{ mapG.attr('transform', ev.transform); });
+mapSvg.call(zoomBehavior);
+document.getElementById('mapZoomIn').addEventListener('click', ()=>mapSvg.transition().duration(200).call(zoomBehavior.scaleBy, 1.5));
+document.getElementById('mapZoomOut').addEventListener('click', ()=>mapSvg.transition().duration(200).call(zoomBehavior.scaleBy, 1/1.5));
+document.getElementById('mapReset').addEventListener('click', ()=>mapSvg.transition().duration(300).call(zoomBehavior.transform, d3.zoomIdentity));
+
+const tooltipEl = document.getElementById('tooltip');
+function showTooltip(x,y,html){ tooltipEl.innerHTML = html; tooltipEl.style.left=x+14+'px'; tooltipEl.style.top=y+14+'px'; tooltipEl.style.display='block'; }
+function hideTooltip(){ tooltipEl.style.display='none'; }
+
+let mapPaths = null;
+function initMapPaths(){
+  mapPaths = mapG.selectAll('path.country').data(GEO.features).join('path')
+    .attr('class','country').attr('d', pathGen)
+    .on('mousemove', function(ev, d){
+      const iso = d.properties.iso;
+      const val = currentMapValues.get(iso) || 0;
+      const name = COUNTRY_LIST.find(c=>c.iso===iso)?.name || d.properties.name;
+      showTooltip(ev.clientX, ev.clientY,
+        '<div class="tt-title">'+name+'</div><div class="tt-row"><span>'+METRICS[state.metric].short+'</span><span>'+metricFormatFull(state.metric,val)+'</span></div>');
+    })
+    .on('mouseleave', hideTooltip)
+  ;
+}
+initMapPaths();
+
+let currentMapValues = new Map();
+function renderMap(rows){
+  currentMapValues = groupSum(rows, r=>r.iso, state.metric);
+  const maxVal = Math.max(1, ...Array.from(currentMapValues.values()));
+  mapPaths
+    .style('fill', d=>{
+      const v = currentMapValues.get(d.properties.iso);
+      if (!v) return cssVar('--surface-3');
+      return seqColor(Math.sqrt(v/maxVal));
+    })
+    ;
+  document.getElementById('mapSubtitle').textContent = METRICS[state.metric].label+' por país — '+state.yearMin+'–'+state.yearMax;
+  const ramp = document.getElementById('mapRamp');
+  const n=6; let sw='';
+  for (let i=0;i<n;i++) sw += '<span style="background:'+seqColor(i/(n-1))+'"></span>';
+  ramp.innerHTML = sw;
+}
+
+/* ======================================================================
+   10. CHART.JS — instâncias (criadas 1x, atualizadas via update('none'))
+   ====================================================================== */
+Chart.defaults.font.family = "IBM Plex Sans, system-ui, sans-serif";
+Chart.defaults.animation = false;
+
+function themeColors(){
+  return {
+    text: cssVar('--chart-text'), muted: cssVar('--chart-text-muted'),
+    grid: cssVar('--chart-grid'), accent: cssVar('--accent'), tech: cssVar('--tech'),
+  };
+}
+
+let chartRanking, chartSeries, chartSeason, chartGroup, chartTypes, chartRegion;
+
+function initCharts(){
+  const tc = themeColors();
+  chartRanking = new Chart(document.getElementById('chartRanking'), {
+    type:'bar',
+    data:{ labels:[], datasets:[{ data:[], backgroundColor: tc.accent, borderRadius:4, maxBarThickness:16 }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(ctx)=> metricFormatFull(state.metric, ctx.parsed.x) } } },
+      scales:{
+        x:{ beginAtZero:true, grid:{color:tc.grid}, ticks:{color:tc.muted, callback:(v)=>fmtCompact(v)} },
+        y:{ grid:{display:false}, ticks:{color:tc.text, font:{size:11.5}} }
+      }
+    }
+  });
+
+  chartSeries = new Chart(document.getElementById('chartSeries'), {
+    type:'bar',
+    data:{ labels:[], datasets:[
+      { label:'Natural', data:[], backgroundColor: tc.accent, borderRadius:3, maxBarThickness:28 },
+      { label:'Tecnológico', data:[], backgroundColor: tc.tech, borderRadius:3, maxBarThickness:28 },
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{ mode:'index', intersect:false } },
+      scales:{
+        x:{ stacked:true, grid:{display:false}, ticks:{color:tc.muted, maxRotation:0, autoSkip:true} },
+        y:{ stacked:true, beginAtZero:true, grid:{color:tc.grid}, ticks:{color:tc.muted, callback:(v)=>fmtCompact(v)} }
+      }
+    }
+  });
+
+  chartSeason = new Chart(document.getElementById('chartSeason'), {
+    type:'bar',
+    data:{ labels:MONTHS_PT, datasets:[{ data:[], backgroundColor: tc.accent, borderRadius:4, maxBarThickness:34 }] },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{} },
+      scales:{
+        x:{ grid:{display:false}, ticks:{color:tc.muted} },
+        y:{ beginAtZero:true, grid:{color:tc.grid}, ticks:{color:tc.muted, callback:(v)=>fmtCompact(v)} }
+      }
+    }
+  });
+
+  chartGroup = new Chart(document.getElementById('chartGroup'), {
+    type:'doughnut',
+    data:{ labels:['Natural','Tecnológico'], datasets:[{ data:[0,0], backgroundColor:[tc.accent, tc.tech], borderColor: cssVar('--chart-surface'), borderWidth:2 }] },
+    options:{ responsive:true, maintainAspectRatio:false, cutout:'62%',
+      plugins:{ legend:{ position:'bottom', labels:{ color:tc.text, usePointStyle:true, padding:14, font:{size:12} } },
+        tooltip:{ callbacks:{ label:(ctx)=>{
+          const total = ctx.dataset.data.reduce((a,b)=>a+b,0)||1;
+          return ' '+metricFormatFull(state.metric, ctx.parsed)+' ('+fmtPct(ctx.parsed/total*100)+')';
+        } } } }
+    }
+  });
+
+  chartTypes = new Chart(document.getElementById('chartTypes'), {
+    type:'bar',
+    data:{ labels:[], datasets:[{ data:[], backgroundColor: tc.accent, borderRadius:4, maxBarThickness:13 }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(ctx)=> metricFormatFull(state.metric, ctx.parsed.x) } } },
+      scales:{
+        x:{ beginAtZero:true, grid:{color:tc.grid}, ticks:{color:tc.muted, callback:(v)=>fmtCompact(v)} },
+        y:{ grid:{display:false}, ticks:{color:tc.text, font:{size:10.8}} }
+      }
+    }
+  });
+
+  chartRegion = new Chart(document.getElementById('chartRegion'), {
+    type:'bar',
+    data:{ labels:[], datasets:[{ data:[], backgroundColor: tc.accent, borderRadius:4, maxBarThickness:20 }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(ctx)=> metricFormatFull(state.metric, ctx.parsed.x) } } },
+      scales:{
+        x:{ beginAtZero:true, grid:{color:tc.grid}, ticks:{color:tc.muted, callback:(v)=>fmtCompact(v)} },
+        y:{ grid:{display:false}, ticks:{color:tc.text} }
+      }
+    }
+  });
+}
+initCharts();
+
+function renderRanking(rows){
+  const byCountry = groupSum(rows, r=>r.iso, state.metric);
+  const top = Array.from(byCountry.entries()).map(([iso,v])=>({iso, name: COUNTRY_LIST.find(c=>c.iso===iso)?.name||iso, v}))
+    .sort((a,b)=>b.v-a.v).slice(0,15);
+  chartRanking.data.labels = top.map(t=>t.name);
+  chartRanking.data.datasets[0].data = top.map(t=>t.v);
+  chartRanking.update('none');
+}
+
+function renderSeries(rows){
+  const years = []; for (let y=state.yearMin;y<=state.yearMax;y++) years.push(y);
+  const nat = groupSum(rows.filter(r=>r.group_pt==='Natural'), r=>r.start_year, state.metric);
+  const tech = groupSum(rows.filter(r=>r.group_pt==='Tecnológico'), r=>r.start_year, state.metric);
+  chartSeries.data.labels = years;
+  chartSeries.data.datasets[0].data = years.map(y=>nat.get(y)||0);
+  chartSeries.data.datasets[1].data = years.map(y=>tech.get(y)||0);
+  chartSeries.update('none');
+  document.getElementById('tsSubtitle').textContent = METRICS[state.metric].label;
+}
+
+function renderSeason(){
+  const byMonth = groupSum(getFilteredSeason(), r=>r.start_month, state.metric);
+  chartSeason.data.datasets[0].data = MONTHS_PT.map((_,i)=>byMonth.get(i+1)||0);
+  chartSeason.update('none');
+}
+
+function renderGroupDonut(rows){
+  const nat = sumMetric(rows.filter(r=>r.group_pt==='Natural'), state.metric);
+  const tech = sumMetric(rows.filter(r=>r.group_pt==='Tecnológico'), state.metric);
+  chartGroup.data.datasets[0].data = [nat, tech];
+  chartGroup.update('none');
+}
+
+function renderTypesBar(rows){
+  const byType = groupSum(rows, r=>r.type_pt, state.metric);
+  const top = Array.from(byType.entries()).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  chartTypes.data.labels = top.map(t=>t[0]);
+  chartTypes.data.datasets[0].data = top.map(t=>t[1]);
+  chartTypes.update('none');
+}
+
+function renderRegionBar(rows){
+  const byRegion = groupSum(rows, r=>r.region_pt, state.metric);
+  const ordered = ALL_REGIONS.map(r=>[r, byRegion.get(r)||0]).sort((a,b)=>b[1]-a[1]);
+  chartRegion.data.labels = ordered.map(t=>t[0]);
+  chartRegion.data.datasets[0].data = ordered.map(t=>t[1]);
+  chartRegion.update('none');
+}
+
+/* ======================================================================
+   11. HEATMAP Região × Subgrupo
+   ====================================================================== */
+function renderHeatmap(rows){
+  const matrix = new Map(); // key "region|subgroup" -> value
+  let maxV = 0;
+  for (const r of rows){
+    if (!ALL_REGIONS.includes(r.region_pt) || !ALL_SUBGROUPS.includes(r.subgroup_pt)) continue;
+    const k = r.region_pt+'|'+r.subgroup_pt;
+    const v = (matrix.get(k)||0) + metricValue(r, state.metric);
+    matrix.set(k, v);
+    if (v>maxV) maxV = v;
+  }
+  const tbl = document.getElementById('heatTable');
+  let html = '<thead><tr><th></th>'+ALL_SUBGROUPS.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>';
+  for (const reg of ALL_REGIONS){
+    html += '<tr><th class="rowhead">'+reg+'</th>';
+    for (const sub of ALL_SUBGROUPS){
+      const v = matrix.get(reg+'|'+sub) || 0;
+      if (!v){ html += '<td class="heatcell empty">·</td>'; continue; }
+      const frac = Math.sqrt(v/Math.max(1,maxV));
+      const bg = seqColor(frac);
+      const txtColor = frac>0.55 ? '#fff' : cssVar('--chart-text');
+      html += '<td class="heatcell" style="background:'+bg+'; color:'+txtColor+';" title="'+reg+' · '+sub+': '+metricFormatFull(state.metric,v)+'">'+fmtCompact(v)+'</td>';
+    }
+    html += '</tr>';
+  }
+  html += '</tbody>';
+  tbl.innerHTML = html;
+  document.getElementById('heatSubtitle').textContent = METRICS[state.metric].label+' — maior célula: '+metricFormatCompact(state.metric,maxV);
+}
+
+/* ======================================================================
+   14. METODOLOGIA
+   ====================================================================== */
+document.getElementById('methBody').innerHTML = `
+<h3>Fonte dos dados</h3>
+<p>Todos os números deste painel vêm do <b>EM-DAT — The International Disaster Database</b>, mantido pelo
+Centre for Research on the Epidemiology of Disasters (CRED), na UCLouvain (Bélgica). O arquivo de origem é a
+exportação pública <code class="mono">public_emdat_custom_request</code>, versão <b>${META.version}</b>,
+gerada em ${META.file_creation_utc} UTC, com <b>${fmtInt(N_TOTAL)}</b> registros e ${META.n_countries} países/territórios
+cobrindo o período de ${META.year_min} a ${META.year_max}.</p>
+<p><b>Esta é a versão pública do painel.</b> Para respeitar os termos de uso do EM-DAT, que não permitem redistribuir a base de dados, esta página contém apenas totais agregados por ano × país × tipo de desastre (e, para a sazonalidade, por ano × mês × sub-região × tipo). Não há registros individuais, nomes de eventos, locais, datas exatas, tabela de registros nem exportação de dados. Quem precisar dos registros deve obtê-los diretamente no <a href="https://public.emdat.be/" target="_blank" rel="noopener">portal do EM-DAT</a>, com cadastro próprio.</p>
+<div class="cite-box">
+  <span>Citação recomendada (EM-DAT Citation Policy):<br><code>Emergency Events Database (EM-DAT), UCLouvain / CRED, Brussels, Belgium, accessed on ${new Date().toISOString().slice(0,10)}, https://www.emdat.be/</code></span>
+  <button class="btn" id="btnCopyCite">Copiar citação</button>
+</div>
+
+<h3>Critério de entrada na base</h3>
+<p>O EM-DAT só registra um evento se ele cumprir <b>pelo menos um</b> destes critérios: 10 ou mais mortes
+(incluindo desaparecidos); 100 ou mais pessoas afetadas (afetadas, feridas ou desabrigadas); ou declaração de
+estado de emergência / apelo por assistência internacional. Eventos históricos sem dados quantitativos podem
+entrar por critérios secundários (ex.: "pior desastre do país/região").</p>
+
+<h3>O que significa cada indicador</h3>
+<ul>
+  <li><b>Mortes totais</b> — óbitos e desaparecidos somados.</li>
+  <li><b>Pessoas afetadas (total)</b> — soma de feridos, desabrigados e pessoas que precisaram de assistência imediata.</li>
+  <li><b>Danos econômicos, ajustados</b> — perdas econômicas diretas e indiretas, convertidas para o ano de referência do evento e corrigidas pelo CPI (Consumer Price Index) da OCDE, para permitir comparação entre anos diferentes. Valores originais estavam em milhares de US$ e foram multiplicados por 1.000 neste painel.</li>
+</ul>
+
+<h3>Tratamento e tradução dos dados (o que foi feito)</h3>
+<p>Os totais agregados incluem todos os ${fmtInt(N_TOTAL)} registros da planilha original (nenhum foi removido antes de agregar). Categorias (grupo, subgrupo, tipo,
+subtipo, tipos associados, região, sub-região, país e escala de magnitude) foram traduzidas para português a
+partir do glossário oficial do EM-DAT. Nomes de países seguem a nomenclatura CLDR em português; quatro códigos
+históricos/sem correspondência na ISO-3166 atual (Antilhas Neerlandesas, Açores, Sérvia e Montênegro, Ilhas
+Canárias) foram traduzidos manualmente. Valores monetários foram convertidos de milhares de US$ para US$. O passo a passo
+da publicação está no arquivo <code class="mono">INVENTARIO_PUBLICACAO.md</code> do repositório.</p>
+
+<h3>Limitações conhecidas</h3>
+<div class="limit-grid">
+  <div class="limit-card"><b>Cobertura geográfica no mapa</b> As fronteiras usadas (Natural Earth 1:50m) não têm polígono próprio para 10 territórios ultramarinos/entidades históricas (ex.: Guadalupe, Martinica, Reunião) — esses países aparecem normalmente nos filtros e no ranking, só não recebem cor no mapa.</div>
+  <div class="limit-card"><b>Coordenadas pontuais</b> Apenas ~11% dos eventos têm latitude/longitude exatas na fonte; por isso o mapa é coroplético por país, não um mapa de pontos.</div>
+  <div class="limit-card"><b>Dados de 2026 parciais</b> O ano de 2026 está incompleto na extração (feita em outubro/2026) — comparações com anos anteriores devem considerar isso.</div>
+  <div class="limit-card"><b>Campo "Histórico"</b> Sempre "Não" nesta extração (cobre só eventos a partir de 2000); o campo existe no EM-DAT para eventos anteriores, fora do escopo deste arquivo.</div>
+  <div class="limit-card"><b>Subnotificação de danos</b> Danos econômicos têm ~80% de valores ausentes — países/eventos sem estimativa de dano não entram nas somas de "Danos econômicos", o que tende a subestimar o impacto real.</div>
+  <div class="limit-card"><b>"Pessoas afetadas" soma, não deduplica</b> O indicador soma pessoas afetadas evento a evento; uma mesma pessoa atingida por secas ou enchentes recorrentes ao longo dos anos é contada em cada evento. Por isso o total acumulado (2000–2026) supera a população de qualquer país isoladamente — é a métrica tal como o EM-DAT a publica, não uma contagem de indivíduos únicos.</div>
+  <div class="limit-card"><b>2 registros com Ano de Início inconsistente</b> Dois eventos da base-fonte (IDs <code class="mono">1988-0424-VEN</code> e <code class="mono">1995-0275-NPL</code>) têm "Ano de início" = 2026 por erro aparente de atualização na fonte, enquanto o "Ano de fim" preserva o ano histórico correto (1988 e 1995). O painel usa os valores exatamente como fornecidos pelo EM-DAT, sem corrigi-los — por isso os dois entram nos totais de 2026.</div>
+</div>
+
+<h3>Licença e uso</h3>
+<p>O EM-DAT Archive é distribuído sob licença <b>CC BY-NC-ND 4.0</b> (uso não comercial, sem obras derivadas distribuídas sem autorização). Esta versão pública mostra apenas estatísticas agregadas, com citação da fonte, e não redistribui a base. Não é um produto oficial do CRED/UCLouvain. Consulte <a href="https://doc.emdat.be/docs/legal/terms-of-use/" target="_blank" rel="noopener">os termos de uso oficiais</a> antes de redistribuir os dados.</p>
+`;
+document.getElementById('btnCopyCite').addEventListener('click', ()=>{
+  const text = 'Emergency Events Database (EM-DAT), UCLouvain / CRED, Brussels, Belgium, accessed on '+new Date().toISOString().slice(0,10)+', https://www.emdat.be/';
+  navigator.clipboard?.writeText(text).then(()=>{
+    const b = document.getElementById('btnCopyCite'); const old = b.textContent; b.textContent='Copiado ✓'; setTimeout(()=>b.textContent=old, 1500);
+  }).catch(()=>{});
+});
+document.getElementById('btnMeth').addEventListener('click', ()=>document.getElementById('methSection').scrollIntoView({behavior:'smooth'}));
+document.getElementById('btnHelp').addEventListener('click', ()=>{
+  alert('Como usar o painel:\\n\\n1) Ajuste o período e os filtros na barra superior — tudo abaixo se atualiza junto.\\n2) Escolha o indicador (mortes, afetados, danos, eventos) — ele controla o mapa, o ranking e os gráficos ao mesmo tempo.\\n3) Passe o mouse sobre o mapa e os gráficos para ver os valores.\\n\\nEsta versão pública mostra só números agregados; os registros individuais do EM-DAT não são publicados.');
+});
+
+/* ======================================================================
+   15. RENDER-ALL / INIT / TEMA
+   ====================================================================== */
+function renderAll(){
+  const rows = getFiltered();
+  renderKPIs(rows);
+  renderResultStrip(rows);
+  renderMap(rows);
+  renderRanking(rows);
+  renderSeries(rows);
+  renderSeason();
+  renderGroupDonut(rows);
+  renderTypesBar(rows);
+  renderRegionBar(rows);
+  renderHeatmap(rows);
+}
+renderAll();
+
+function debounce(fn, ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); }; }
+window.addEventListener('resize', debounce(()=>{
+  projection.fitExtent([[8,8],[952,492]], GEO);
+  mapPaths.attr('d', pathGen);
+}, 150));
+
+function refreshTheme(){
+  seqScaleLight = buildSeqScale(false); seqScaleDark = buildSeqScale(true);
+  initCharts();
+  renderAll();
+}
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshTheme);
+new MutationObserver(refreshTheme).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+
+})();
+</script>
+
+</body>
+</html>

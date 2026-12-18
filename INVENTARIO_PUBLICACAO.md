@@ -34,7 +34,7 @@ Registro passo a passo de como o painel local foi transformado numa versão púb
 |---|---|---|
 | `index.html` | Painel adaptado para ler agregados | 0,07 MB |
 | `data/emdat_agregado.js` | Dois cubos de totais agregados (ver abaixo) | 1,0 MB |
-| `data/world_countries.js` | Fronteiras dos países (Natural Earth, domínio público), cópia idêntica à original | 1,5 MB |
+| `data/world_countries_1.js` a `_4.js` | Fronteiras dos países (Natural Earth, domínio público), divididas em 4 partes. O conteúdo é idêntico ao original: os 242 polígonos foram conferidos um a um | 1,5 MB no total |
 | `scripts/build_web_version.py` | Script que gera esta versão a partir dos originais | — |
 | `INVENTARIO_PUBLICACAO.md` | Este documento | — |
 | `README.md` | Apresentação do repositório | — |
@@ -65,14 +65,14 @@ Nenhum número foi inventado ou estimado: os agregados são somas diretas dos 17
    - lê `../data/emdat_dashboard_data.js` e `../index.html` **sem alterá-los**;
    - confere que cada tipo pertence a um único grupo/subgrupo e cada país a uma única região/sub-região;
    - gera os dois cubos e confere que a soma de registros, mortes, afetados e danos bate exatamente com a base completa;
-   - copia `world_countries.js`;
+   - copia `world_countries.js` dividido em 4 arquivos, sem alterar nenhuma coordenada;
    - gera o novo `index.html` por substituições de texto. Cada substituição confere que encontrou o trecho esperado e o script falha se sobrar alguma referência a registros individuais.
 4. Rodei o script a partir da pasta original:
    `python versao_web_github/scripts/build_web_version.py`
 5. Testei no navegador por um servidor local (`python -m http.server`). O console não mostrou erros e o mapa, os gráficos e os KPIs apareceram.
 6. **Comparação com o original:** abri o painel original e a versão pública no mesmo navegador e extraí os dados de todos os gráficos, do mapa de calor e dos KPIs para os 4 indicadores (mortes, eventos, afetados e danos) e para o filtro "só Natural". Os resultados foram **idênticos** (mesma assinatura numérica nos dois).
-7. Inicializei um repositório git em `versao_web_github/`, fiz o commit e enviei para `https://github.com/lucascunha1979/painel-EM-DAT` (branch `main`).
-8. Ativei o GitHub Pages (Settings → Pages → Deploy from a branch → `main` / raiz).
+7. Inicializei um repositório git em `versao_web_github/` e enviei para `https://github.com/lucascunha1979/painel-EM-DAT` (branch `main`). A conexão deste PC derrubava uploads grandes (erro "Connection was reset"). Por isso o envio foi feito em vários commits pequenos, um arquivo por vez, e o mapa foi dividido em 4 partes (passo 3).
+8. Ativação do GitHub Pages: em Settings → Pages → Source "Deploy from a branch" → branch `main`, pasta `/ (root)` → Save. Essa etapa precisa ser feita com login na conta do GitHub.
 
 ## 5. Como atualizar no futuro
 
